@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
+  <meta
+    name="description"
+    content="Find Windows filename conflicts before cloning a public GitHub repository. Free and open source, with a GitHub Action for maintainers."
+  />
+  <title>CloneCheck · Windows filename checker for GitHub</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    :root {
+      --ink: #152e29;
+      --dim: #52665e;
+      --line: #d6ded6;
+      --green: #006449;
+      --orange: #ffad65;
+    }
+    body {
+      margin: 0;
+      background: #f6f7f1;
+      color: var(--ink);
+      font:
+        16px/1.5 "Segoe UI",
+        Arial,
+        sans-serif;
+    }
+    main,
+    header,
+    footer {
+      width: min(890px, 92%);
+      margin: auto;
+    }
+    header,
+    footer,
+    .row,
+    form,
+    .tools {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header {
+      padding: 24px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 750;
+      font-size: 22px;
+      letter-spacing: -1px;
+    }
+    .meta,
+    code,
+    input {
+      font:
+        14px/1.55 Consolas,
+        monospace;
+    }
+    .meta {
+      color: var(--dim);
+      font-size: 12px;
+      letter-spacing: 0.06em;
+    }
+    h1 {
+      font-size: clamp(34px, 5.5vw, 60px);
+      letter-spacing: -0.055em;
+      line-height: 1.1;
+      margin: 48px 0 12px;
+    }
+    h1 span {
+      color: var(--green);
+    }
+    p {
+      margin: 0;
+      color: var(--dim);
+    }
+    form {
+      border: 1px solid #a3b4a9;
+      border-radius: 14px;
+      padding: 7px;
+      background: white;
+      margin: 24px 0 10px;
+      box-shadow: 0 3px 0 #193a2b0b;
+    }
+    form:focus-within {
+      outline: 2px solid var(--green);
+    }
+    input {
+      min-width: 0;
+      flex: 1;
+      padding: 12px;
+      border: 0;
+      outline: none;
+      color: var(--ink);
+      font-size: 16px;
+    }
+    button {
+      cursor: pointer;
+      border-radius: 9px;
+      font:
+        600 15px "Segoe UI",
+        Arial,
+        sans-serif;
+      padding: 11px 17px;
+      color: var(--ink);
+      border: 1px solid #bbc9bf;
+      background: white;
+    }
+    button:hover {
+      background: #eef3ed;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+    form button {
+      padding: 15px 24px;
+      background: var(--green);
+      color: white;
+      border: none;
+    }
+    form button:hover {
+      background: #124937;
+    }
+    .tools,
+    footer {
+      font-size: 13px;
+      color: var(--dim);
+      flex-wrap: wrap;
+    }
+    a,
+    .link {
+      color: var(--green);
+      text-underline-offset: 3px;
+    }
+    .link {
+      padding: 2px 0;
+      background: transparent;
+      border: none;
+      font-size: 13px;
+      text-decoration: underline;
+    }
+    #status {
+      margin: 14px 0;
+      font-weight: 600;
+      color: #903e11;
+    }
+    section {
+      margin: 30px 0;
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+    .top {
+      background: #e9efe8;
+      padding: 22px 26px;
+    }
+    .row {
+      flex-wrap: wrap;
+    }
+    h2 {
+      font-size: 24px;
+      line-height: 1.2;
+      letter-spacing: -0.035em;
+      margin: 8px 0;
+    }
+    #repo {
+      font-size: 14px;
+      overflow-wrap: anywhere;
+    }
+    .item {
+      display: grid;
+      grid-template-columns: 32px 1fr;
+      gap: 14px;
+      padding: 20px 26px;
+      border-top: 1px solid var(--line);
+    }
+    .num {
+      display: grid;
+      place-items: center;
+      height: 30px;
+      border-radius: 8px;
+      background: #ffead6;
+      font:
+        bold 13px Consolas,
+        monospace;
+      color: #85340a;
+    }
+    .item div {
+      min-width: 0;
+    }
+    .item p,
+    .note {
+      font-size: 14px;
+      margin-top: 4px;
+    }
+    code {
+      overflow-wrap: anywhere;
+      font-weight: bold;
+      white-space: pre-wrap;
+      unicode-bidi: isolate;
+    }
+    mark {
+      background: #ffd4a6;
+      border-radius: 3px;
+      padding: 0 2px;
+    }
+    .note {
+      padding: 14px 26px;
+      border-top: 1px solid var(--line);
+      color: var(--dim);
+    }
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 18px 0 36px;
+    }
+    textarea {
+      width: 100%;
+      height: 190px;
+    }
+    @media (max-width: 600px) {
+      .meta {
+        font-size: 10px;
+      }
+      header {
+        padding: 16px 0;
+      }
+      h1 {
+        margin-top: 34px;
+      }
+      form {
+        flex-direction: column;
+        gap: 4px;
+      }
+      form > * {
+        width: 100%;
+      }
+      .item,
+      .top,
+      .note {
+        padding: 16px;
+      }
+      .item {
+        gap: 8px;
+        grid-template-columns: 26px 1fr;
+      }
+      .num {
+        height: 26px;
+      }
+      .tools {
+        gap: 4px;
+      }
+    }
+    details {
+      margin: 22px 0;
+      font-size: 14px;
+    }
+    summary {
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--green);
+    }
+    details p {
+      margin: 10px 0;
+    }
+    [hidden] {
+      display: none !important;
+    }
+  </style>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 42 40" width="40" aria-hidden="true">
+        <path
+          fill="#133c31"
+          d="M1 7Q1 3 5 3H16L21 8H36Q40 8 40 12V32Q40 36 36 36H5Q1 36 1 32Z"
+        />
+        <path fill="#ffad65" d="M2 14H41L38 34Q38 37 34 37H6Q3 37 3 34Z" />
+        <path
+          d="M14 25L19 30L29 20"
+          stroke="#153a2e"
+          stroke-width="3.6"
+          fill="none"
+        /></svg
+      >CloneCheck
+    </div>
+    <span class="meta">GITHUB / WINDOWS</span>
+  </header>
+  <main>
+    <h1>Will it clone on <span>Windows?</span></h1>
+    <p>
+      Spot filenames that can break a Git checkout before you download the
+      project.
+    </p>
+    <form id="form">
+      <input
+        type="text"
+        id="url"
+        aria-label="Public GitHub repository URL or owner/repo"
+        placeholder="github.com/owner/repository"
+        required
+        spellcheck="false"
+        autocomplete="off"
+      /><button id="scan">Check repository &nbsp;→</button>
+    </form>
+    <div class="tools">
+      <span
+        >Public repositories only. Fetches file and folder names directly from
+        GitHub.</span
+      ><button class="link" id="example">Load example URL</button>
+    </div>
+    <div role="status" id="status"></div>
+    <section id="results" aria-label="Report">
+      <div class="row top">
+        <div>
+          <div class="meta" id="mode"></div>
+          <h2 id="title"></h2>
+          <div id="repo"></div>
+        </div>
+        <div class="row">
+          <button id="save" hidden>Save JSON</button
+          ><button id="copy">Copy issue draft</button>
+        </div>
+      </div>
+      <div id="list"></div>
+      <div class="note" id="note"></div>
+    </section>
+    <textarea hidden readonly aria-label="Issue draft" id="draft"></textarea>
+    <details>
+      <summary>How does this check work?</summary>
+      <p>
+        CloneCheck reads the default branch’s file list from GitHub, then checks
+        the names in your browser. It never downloads file contents or creates
+        issues.
+      </p>
+      <p>
+        It checks for disallowed characters, reserved device names, trailing
+        dots or spaces, case conflicts and names longer than 255 UTF-16 code
+        units. Case matching is approximate.
+      </p>
+      <p>
+        GitHub may limit requests or return an incomplete file list for large
+        repositories. For a full scan, run CloneCheck locally or in GitHub
+        Actions.
+      </p>
+    </details>
+    <footer>
+      <span
+        >Checks common naming problems only. Full path length, permissions and
+        submodule contents are outside this scan.</span
+      ><a
+        href="https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file"
+        target="_blank"
+        rel="noopener"
+        >Windows filename rules ↗</a
+      ><a id="source" hidden target="_blank" rel="noopener"
+        >Source &amp; GitHub Action ↗</a
+      >
+    </footer>
+  </main>
+  <script src="scan.js"></script>
+  <script src="app.js"></script>
+</html>

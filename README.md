@@ -1,0 +1,70 @@
+# CloneCheck
+
+Find filenames that can make a Git checkout fail on Windows. Check a public repository in a browser, inspect your Git index before committing, or catch problems on pull requests.
+
+**[Open the checker](https://chaucong0.github.io/CloneCheck/)** · [Download standalone HTML](https://github.com/chaucong0/CloneCheck/releases/latest/download/CloneCheck.html) · [Windows naming rules](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file) · [Contributing](CONTRIBUTING.md)
+
+![CloneCheck showing two filenames containing asterisks in a saved public example](media/preview.png)
+
+## Check a public repository
+
+Visit [CloneCheck](https://chaucong0.github.io/CloneCheck/) or open `docs/index.html` in a browser. Enter a public GitHub URL or `owner/repository` and choose **Check repository**. The saved example shows what the report looks like before you run a scan.
+
+The browser requests the default branch's tree metadata directly from GitHub. No application server, analytics, sign-in or file contents are needed. GitHub receives the request, including the repository name and your IP address. Public API requests are rate limited.
+
+**Save JSON** includes all returned findings. **Copy issue draft** prepares up to 100 findings for review. Check for duplicate issues and verify the findings before posting. CloneCheck never posts anything.
+
+If GitHub [truncates a large tree](https://docs.github.com/en/rest/git/trees#get-a-tree), the report is labeled **Partial scan**. Use the local CLI to check the whole tree.
+
+## What it flags
+
+| Rule | Example | Suggested change |
+| --- | --- | --- |
+| Invalid character | `report:2026.csv` | Rename to `report-2026.csv` |
+| Reserved device name | `aux.txt` | Rename to `auxiliary.txt` |
+| Trailing space or dot | `draft.` | Remove the final dot |
+| Possible case conflict | `Docs/` and `docs/` | Consolidate or give the directories distinct names |
+| Long name | A single name over 255 UTF-16 code units | Shorten that file or directory name |
+
+Update imports, links and scripts after renaming. Case checks use JavaScript lowercase comparison as an approximation. Actual behavior depends on the filesystem and configuration. The scanner cannot guarantee a successful checkout. It does not inspect full checkout path length, permissions, file contents, submodule contents or symlink targets.
+
+## Command line
+
+Use Git and Node.js 22 or newer. There are no packages to install. From the Git repository you want to check, point Node at this project's `cli.js`.
+
+```sh
+node /path/to/CloneCheck/cli.js
+node /path/to/CloneCheck/cli.js --staged
+node /path/to/CloneCheck/cli.js --json
+```
+
+By default the CLI inspects the committed tree at `HEAD`. This also works in a clone created with `git clone --no-checkout`. The `--staged` option checks the entire index including unchanged tracked files. Untracked files and unstaged edits are excluded. Run it even before the first commit.
+
+Exit code **0** means no findings, **1** means at least one affected path, and **2** means the scan failed. Paths must be UTF-8 and Git's path listing must fit in 128 MiB. JSON output includes `count` and `issues`. Each issue contains `path`, `rules` and `reason`. The CLI works offline and never changes files in the repository.
+
+## GitHub Action
+
+Run this check on Linux so the runner can check out names that Windows rejects. Save the following as `.github/workflows/clonecheck.yml`.
+
+```yaml
+name: Windows filename check
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  filenames:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: chaucong0/CloneCheck@v1.0.0
+```
+
+The action checks the full checked-out commit. It fails on findings, adds up to ten error annotations, and writes a job summary. The outputs `findings` and `paths` count affected paths and total paths respectively. It needs no extra tokens.
+
+## Development
+
+Run `npm test` for the Node.js tests and `npm run standalone` to create a portable `dist/CloneCheck.html`. The scanner is shared by the browser, CLI and action. See [CONTRIBUTING.md](CONTRIBUTING.md) for project structure and testing notes.
+
+[MIT license](LICENSE)

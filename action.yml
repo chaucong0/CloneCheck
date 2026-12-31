@@ -1,0 +1,13 @@
+name: CloneCheck for Windows
+description: Inspect Git paths for common Windows checkout failures on a Linux runner.
+branding:
+  icon: check-square
+  color: green
+outputs:
+  findings:
+    description: Number of paths with one or more findings
+  paths:
+    description: Number of unique file and directory paths checked
+runs:
+  using: node24
+  main: action.js
