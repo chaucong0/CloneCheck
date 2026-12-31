@@ -48,6 +48,22 @@ By default the CLI inspects the committed tree at `HEAD`. This also works in a c
 
 Exit code **0** means no findings, **1** means at least one affected path, and **2** means the scan failed. Paths must be UTF-8 and Git's path listing must fit in 128 MiB. JSON output includes `count` and `issues`. Each issue contains `path`, `rules` and `reason`. The CLI works offline and never changes files in the repository.
 
+### Reproduce the browser test without a checkout
+
+Open the [one-minute test](https://chaucong0.github.io/CloneCheck/#test) first. With Git and Node.js 22+ installed, open a new, empty scratch directory and run these commands one at a time (stop if a Git command fails):
+
+```sh
+git init --bare sample-check.git
+cd sample-check.git
+git fetch --no-tags --depth=1 --filter=blob:none https://github.com/openMF/mifos-gazelle.git 700ce2b6e0e0585b2b739e812e1d8279e6daf381
+git update-ref HEAD FETCH_HEAD
+node "/absolute/path/to/CloneCheck/cli.js" --json
+```
+
+Replace the quoted path with the absolute path to `cli.js` in your local CloneCheck copy. Keep the Git commands inside the fresh scratch repository. The commit is pinned to the same revision as the browser test, so changes to the example repository's default branch cannot change the results. The bare repository has no working tree: no incompatible filenames are created on disk.
+
+Expect a JSON report with `count: 470` and two invalid-character findings, ending in `zeebe-*.ndjson` and `zeebe-payments_*.ndjson`. Exit code **1** is expected here: the scan completed and found affected paths, not a scan failure. Do not add `--staged`; this example inspects the committed tree at `HEAD`.
+
 ## GitHub Action
 
 Run this check on Linux so the runner can check out names that Windows rejects. Save the following as `.github/workflows/clonecheck.yml`.
