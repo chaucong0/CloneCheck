@@ -288,6 +288,41 @@
     details p {
       margin: 10px 0;
     }
+    #feedback {
+      padding: 20px 26px;
+      border-top: 1px solid var(--line);
+      background: #f3f7f3;
+      font-size: 14px;
+    }
+    #feedback strong {
+      font-size: 17px;
+    }
+    #choices {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0;
+    }
+    #choices button[aria-pressed="true"] {
+      background: var(--green);
+      color: white;
+    }
+    #response {
+      height: 78px;
+      padding: 10px;
+      margin: 10px 0;
+      resize: vertical;
+      border: 1px solid #a3b4a9;
+      border-radius: 8px;
+      font: inherit;
+    }
+    #feedback p {
+      margin-top: 5px;
+    }
+    #try-test {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
     [hidden] {
       display: none !important;
     }
@@ -308,7 +343,7 @@
         /></svg
       >CloneCheck
     </div>
-    <span class="meta">GITHUB / WINDOWS</span>
+    <a id="try-test" href="#test">Try the 1-minute test</a>
   </header>
   <main>
     <h1>Will it clone on <span>Windows?</span></h1>
@@ -348,6 +383,32 @@
       </div>
       <div id="list"></div>
       <div class="note" id="note"></div>
+      <div id="feedback" hidden>
+        <strong id="question">Could you tell what to rename?</strong>
+        <p id="hint">
+          Pick an answer to draft a reply. Nothing is sent automatically.
+        </p>
+        <div id="choices" role="group" aria-labelledby="question"></div>
+        <div id="reply" hidden>
+          <label for="response"
+            >Edit your reply or add a detail. Leave out private paths.</label
+          >
+          <textarea id="response" maxlength="800"></textarea>
+          <div class="row">
+            <button id="copy-response">Copy reply</button>
+            <a
+              href="https://github.com/chaucong0/CloneCheck/discussions/1"
+              target="_blank"
+              rel="noopener"
+              >Open feedback discussion ↗</a
+            >
+          </div>
+          <p>
+            Paste your reply in the public GitHub discussion or the thread that
+            brought you here.
+          </p>
+        </div>
+      </div>
       <div class="note row" id="followup" hidden>
         <a
           href="https://github.com/chaucong0/CloneCheck/discussions/1"

@@ -1,6 +1,7 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const sample = "openMF/mifos-gazelle";
+const testRevision = "700ce2b6e0e0585b2b739e812e1d8279e6daf381";
 const { scan, visible, blocked, parseRepo } = CloneCheck;
 function element(tag, txt, cls = "") {
   const e = document.createElement(tag);
@@ -8,11 +9,69 @@ function element(tag, txt, cls = "") {
   e.className = cls;
   return e;
 }
-function render(repo, sha, count, issues, partial, demo = false) {
+function offerFeedback(total, partial, test) {
+  $("reply").hidden = true;
+  $("response").value = "";
+  $("choices").replaceChildren();
+  $("question").textContent = partial
+    ? "Was it clear which results you could trust?"
+    : total
+      ? "Could you tell what to rename?"
+      : "Was the result clear?";
+  const answers = partial
+    ? ["The limits were clear", "I needed more detail", "I was unsure"]
+    : total
+      ? [
+          "I knew what to rename",
+          "I needed an example",
+          "I think a flag is wrong",
+        ]
+      : ["The result was clear", "I expected a warning", "I was unsure"];
+  for (const answer of answers) {
+    const button = element("button", answer);
+    button.setAttribute("aria-pressed", "false");
+    button.onclick = () => {
+      for (const choice of $("choices").children)
+        choice.setAttribute("aria-pressed", String(choice === button));
+      const kind = test ? "Sample " + testRevision.slice(0, 7) : "Public repo";
+      $("response").value =
+        kind +
+        " · " +
+        (partial ? "partial scan, " : "") +
+        total +
+        (total === 1 ? " path flagged" : " paths flagged") +
+        " · " +
+        answer +
+        ".";
+      $("copy-response").textContent = "Copy reply";
+      $("reply").hidden = false;
+    };
+    $("choices").append(button);
+  }
+}
+$("copy-response").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($("response").value);
+    $("copy-response").textContent = "Copied ✓";
+  } catch {
+    $("response").select();
+    $("copy-response").textContent = "Copy selected text";
+  }
+};
+$("response").oninput = () => {
+  $("copy-response").textContent = "Copy reply";
+};
+function render(repo, sha, count, issues, partial, demo = false, test = false) {
   $("results").hidden = false;
   $("draft").hidden = true;
   $("mode").textContent =
-    (demo ? "SAVED EXAMPLE" : partial ? "PARTIAL SCAN" : "LIVE SCAN") +
+    (demo
+      ? "SAVED EXAMPLE"
+      : partial
+        ? "PARTIAL SCAN"
+        : test
+          ? "TEST SCAN"
+          : "LIVE SCAN") +
     "  /  " +
     count.toLocaleString() +
     " PATHS";
@@ -54,14 +113,20 @@ function render(repo, sha, count, issues, partial, demo = false) {
     caveat +
     (demo
       ? "Saved example from a public repository. Run the example scan above to check its latest revision."
-      : issues.length
-        ? "Review these findings and check for existing issues before sharing."
-        : "This check cannot guarantee a successful checkout.");
+      : test
+        ? "This test checks a fixed revision. Please share feedback with CloneCheck and leave the example project’s issue tracker clear."
+        : issues.length
+          ? "Review these findings and check for existing issues before sharing."
+          : "This check cannot guarantee a successful checkout.");
   $("save").hidden = demo;
+  $("feedback").hidden = demo;
+  if (!demo) offerFeedback(issues.length, partial, test);
   $("followup").hidden = demo;
-  $("share").textContent = "Copy link to rerun scan";
+  $("share").textContent = test ? "Copy test link" : "Copy link to rerun scan";
   $("share").onclick = async () => {
-    const link = "https://chaucong0.github.io/CloneCheck/#repo=" + repo;
+    const link =
+      "https://chaucong0.github.io/CloneCheck/" +
+      (test ? "#test" : "#repo=" + repo);
     try {
       await navigator.clipboard.writeText(link);
       $("share").textContent = "Link copied ✓";
@@ -84,7 +149,7 @@ function render(repo, sha, count, issues, partial, demo = false) {
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
-  $("copy").hidden = !issues.length;
+  $("copy").hidden = test || !issues.length;
   $("copy").textContent = "Copy issue draft";
   const details = issues
     .slice(0, 100)
@@ -118,22 +183,32 @@ $("example").onclick = () => {
 };
 $("form").onsubmit = async (e) => {
   e.preventDefault();
+  await runScan(false);
+};
+async function runScan(test) {
+  if ($("scan").disabled) return;
   $("results").hidden = true;
   $("draft").hidden = true;
   $("scan").disabled = $("example").disabled = $("url").disabled = true;
   const controller = new AbortController(),
     timer = setTimeout(() => controller.abort(), 30000);
   try {
-    const repo = parseRepo($("url").value);
-    if (location.protocol === "https:" && location.hash)
+    const repo = test ? sample : parseRepo($("url").value);
+    if (location.protocol === "https:" && location.hash && !test)
       history.replaceState(
         null,
         "",
         location.pathname + location.search + "#repo=" + repo,
       );
-    $("status").textContent = "Reading the default branch of " + repo + "…";
+    $("status").textContent = test
+      ? "Checking the test revision…"
+      : "Reading the default branch of " + repo + "…";
     const response = await fetch(
-      "https://api.github.com/repos/" + repo + "/git/trees/HEAD?recursive=1",
+      "https://api.github.com/repos/" +
+        repo +
+        "/git/trees/" +
+        (test ? testRevision : "HEAD") +
+        "?recursive=1",
       { signal: controller.signal, credentials: "omit", cache: "no-store" },
     );
     if (response.status === 404)
@@ -163,6 +238,8 @@ $("form").onsubmit = async (e) => {
       data.tree.length,
       scan(data.tree.map((entry) => entry.path)).issues,
       data.truncated,
+      false,
+      test,
     );
     $("status").textContent = "";
   } catch (err) {
@@ -176,11 +253,11 @@ $("form").onsubmit = async (e) => {
     clearTimeout(timer);
     $("scan").disabled = $("example").disabled = $("url").disabled = false;
   }
-};
+}
 const root = "src/utils/kibana-dashboards/index-pattern/";
 render(
   sample,
-  "700ce2b6e0e0585b2b739e812e1d8279e6daf381",
+  testRevision,
   470,
   scan(["zeebe-*.ndjson", "zeebe-payments_*.ndjson"].map((name) => root + name))
     .issues,
@@ -196,6 +273,11 @@ if (location.hostname.endsWith(".github.io")) {
 
 // Only an explicit, validated GitHub owner/repo can trigger a shared scan.
 function openSharedScan() {
+  if (location.hash === "#test") {
+    $("url").value = sample;
+    runScan(true);
+    return;
+  }
   if (!location.hash.startsWith("#repo=") || $("scan").disabled) return;
   const repo = location.hash.slice(6);
   if (!/^[a-zA-Z0-9-]+\/[a-zA-Z0-9_.-]+$/.test(repo)) {
@@ -206,5 +288,12 @@ function openSharedScan() {
   $("url").value = repo;
   $("form").requestSubmit();
 }
+$("try-test").onclick = (event) => {
+  if ($("scan").disabled) event.preventDefault();
+  else if (location.hash === "#test") {
+    event.preventDefault();
+    openSharedScan();
+  }
+};
 window.addEventListener("hashchange", openSharedScan);
 openSharedScan();
