@@ -8,6 +8,23 @@
     content="Find Windows filename conflicts before cloning a public GitHub repository. Free and open source, with a GitHub Action for maintainers."
   />
   <title>CloneCheck · Windows filename checker for GitHub</title>
+  <meta
+    property="og:title"
+    content="Will it clone on Windows? Check a GitHub repository with CloneCheck"
+  />
+  <meta
+    property="og:description"
+    content="Catch reserved names, invalid characters and case conflicts before downloading a project. No sign-in needed."
+  />
+  <meta
+    property="og:image"
+    content="https://raw.githubusercontent.com/chaucong0/CloneCheck/main/media/preview.png"
+  />
+  <meta
+    property="og:image:alt"
+    content="A CloneCheck report highlighting asterisks in two filenames."
+  />
+  <meta name="twitter:card" content="summary_large_image" />
   <style>
     * {
       box-sizing: border-box;
@@ -314,7 +331,7 @@
       <span
         >Public repositories only. Fetches file and folder names directly from
         GitHub.</span
-      ><button class="link" id="example">Load example URL</button>
+      ><button class="link" id="example">Run example scan</button>
     </div>
     <div role="status" id="status"></div>
     <section id="results" aria-label="Report">
@@ -331,6 +348,15 @@
       </div>
       <div id="list"></div>
       <div class="note" id="note"></div>
+      <div class="note row" id="followup" hidden>
+        <a
+          href="https://github.com/chaucong0/CloneCheck/discussions/1"
+          target="_blank"
+          rel="noopener"
+          >Did this match your Windows checkout? Share feedback ↗</a
+        >
+        <button id="share" class="link">Copy link to rerun scan</button>
+      </div>
     </section>
     <textarea hidden readonly aria-label="Issue draft" id="draft"></textarea>
     <details>

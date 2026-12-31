@@ -16,6 +16,10 @@ The browser requests the default branch's tree metadata directly from GitHub. No
 
 If GitHub [truncates a large tree](https://docs.github.com/en/rest/git/trees#get-a-tree), the report is labeled **Partial scan**. Use the local CLI to check the whole tree.
 
+**[Run an example scan](https://chaucong0.github.io/CloneCheck/#repo=openMF/mifos-gazelle)** · [Share a test result](https://github.com/chaucong0/CloneCheck/discussions/1)
+
+Choose **Copy link to rerun scan** after a live check to share a repository with a teammate. Opening the link checks its latest default branch. Use the JSON export if you need a snapshot of the specific revision you checked.
+
 ## What it flags
 
 | Rule | Example | Suggested change |

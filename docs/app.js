@@ -53,11 +53,22 @@ function render(repo, sha, count, issues, partial, demo = false) {
   $("note").textContent =
     caveat +
     (demo
-      ? "Saved example from a public repository. Load the URL above to check its latest revision."
+      ? "Saved example from a public repository. Run the example scan above to check its latest revision."
       : issues.length
         ? "Review these findings and check for existing issues before sharing."
         : "This check cannot guarantee a successful checkout.");
   $("save").hidden = demo;
+  $("followup").hidden = demo;
+  $("share").textContent = "Copy link to rerun scan";
+  $("share").onclick = async () => {
+    const link = "https://chaucong0.github.io/CloneCheck/#repo=" + repo;
+    try {
+      await navigator.clipboard.writeText(link);
+      $("share").textContent = "Link copied ✓";
+    } catch {
+      window.prompt("Copy the link to check the latest default branch", link);
+    }
+  };
   $("save").onclick = () => {
     const report = JSON.stringify(
       { repo, sha, partial, count, issues },
@@ -103,7 +114,7 @@ $("copy").onclick = async () => {
 };
 $("example").onclick = () => {
   $("url").value = "https://github.com/" + sample;
-  $("url").focus();
+  $("form").requestSubmit();
 };
 $("form").onsubmit = async (e) => {
   e.preventDefault();
@@ -114,6 +125,12 @@ $("form").onsubmit = async (e) => {
     timer = setTimeout(() => controller.abort(), 30000);
   try {
     const repo = parseRepo($("url").value);
+    if (location.protocol === "https:" && location.hash)
+      history.replaceState(
+        null,
+        "",
+        location.pathname + location.search + "#repo=" + repo,
+      );
     $("status").textContent = "Reading the default branch of " + repo + "…";
     const response = await fetch(
       "https://api.github.com/repos/" + repo + "/git/trees/HEAD?recursive=1",
@@ -176,3 +193,18 @@ if (location.hostname.endsWith(".github.io")) {
   $("source").href = "https://github.com/" + owner + "/CloneCheck";
   $("source").hidden = false;
 }
+
+// Only an explicit, validated GitHub owner/repo can trigger a shared scan.
+function openSharedScan() {
+  if (!location.hash.startsWith("#repo=") || $("scan").disabled) return;
+  const repo = location.hash.slice(6);
+  if (!/^[a-zA-Z0-9-]+\/[a-zA-Z0-9_.-]+$/.test(repo)) {
+    $("status").textContent =
+      "Invalid shared link. Enter a public GitHub repository above.";
+    return;
+  }
+  $("url").value = repo;
+  $("form").requestSubmit();
+}
+window.addEventListener("hashchange", openSharedScan);
+openSharedScan();
