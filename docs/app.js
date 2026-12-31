@@ -185,6 +185,22 @@ $("form").onsubmit = async (e) => {
   e.preventDefault();
   await runScan(false);
 };
+function completionMessage(count, partial, test) {
+  const prefix = partial
+    ? "Partial scan complete. "
+    : test
+      ? "Test scan complete. "
+      : "Scan complete. ";
+  const result = count
+    ? count +
+      " potential checkout " +
+      (count === 1 ? "problem" : "problems") +
+      (partial ? " in the partial results." : ".")
+    : partial
+      ? "No issues in the partial results."
+      : "No common filename issues found.";
+  return prefix + result;
+}
 async function runScan(test) {
   if ($("scan").disabled) return;
   $("results").hidden = true;
@@ -232,16 +248,21 @@ async function runScan(test) {
       !/^[0-9a-f]{40,64}$/.test(data.sha)
     )
       throw Error("GitHub returned an unexpected response. Please retry.");
+    const issues = scan(data.tree.map((entry) => entry.path)).issues;
     render(
       repo,
       data.sha,
       data.tree.length,
-      scan(data.tree.map((entry) => entry.path)).issues,
+      issues,
       data.truncated,
       false,
       test,
     );
-    $("status").textContent = "";
+    $("status").textContent = completionMessage(
+      issues.length,
+      data.truncated,
+      test,
+    );
   } catch (err) {
     $("status").textContent =
       err.name === "AbortError"
