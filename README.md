@@ -12,7 +12,11 @@ Visit [CloneCheck](https://chaucong0.github.io/CloneCheck/) or open `docs/index.
 
 The browser requests the default branch's tree metadata directly from GitHub. No application server, analytics, sign-in or file contents are needed. GitHub receives the request, including the repository name and your IP address. Public API requests are rate limited.
 
-**Save JSON** includes all returned findings. **Copy issue draft** prepares up to 100 findings for review. Check for duplicate issues and verify the findings before posting. CloneCheck never posts anything.
+Each finding includes a **Suggested name**. Use **Copy name** to copy just the replacement file or folder name. CloneCheck checks for conflicts with scanned siblings and other suggestions, ignoring case. For example, if `report-2026.csv` already exists, `report:2026.csv` becomes `report-2026-2.csv`. A flagged parent folder gets its own suggestion.
+
+Review suggestions before renaming anything. Local untracked files and paths missing from a partial scan can still conflict. CloneCheck never changes files or updates references.
+
+**Save JSON** includes all returned findings. **Copy issue draft** prepares up to 100 findings and their suggestions for review. Check for duplicate issues and verify the findings before posting. CloneCheck never posts anything.
 
 If GitHub [truncates a large tree](https://docs.github.com/en/rest/git/trees#get-a-tree), the report is labeled **Partial scan**. Use the local CLI to check the whole tree.
 
@@ -48,7 +52,7 @@ node /path/to/CloneCheck/cli.js --json
 
 By default the CLI inspects the committed tree at `HEAD`. This also works in a clone created with `git clone --no-checkout`. The `--staged` option checks the entire index including unchanged tracked files. Untracked files and unstaged edits are excluded. Run it even before the first commit.
 
-Exit code **0** means no findings, **1** means at least one affected path, and **2** means the scan failed. Paths must be UTF-8 and Git's path listing must fit in 128 MiB. JSON output includes `count` and `issues`. Each issue contains `path`, `rules` and `reason`. The CLI works offline and never changes files in the repository.
+Exit code **0** means no findings, **1** means at least one affected path, and **2** means the scan failed. Paths must be UTF-8 and Git's path listing must fit in 128 MiB. JSON output includes `count` and `issues`. Each issue contains `path`, `rules`, `reason` and `suggestion` (the replacement name only). The CLI works offline and never changes files in the repository.
 
 ### Reproduce the browser test without a checkout
 

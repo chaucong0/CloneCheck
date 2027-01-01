@@ -51,6 +51,8 @@ test("HEAD and index are independent, including on a case-insensitive filesystem
   assert.equal(run().status, 0);
   const result = run(["--staged", "--json"]);
   assert.equal(result.status, 1, result.stderr);
+  assert.equal(JSON.parse(result.stdout).issues[0].suggestion, "ok-2.txt");
+  assert.match(run(["--staged"]).stdout, /Suggested name: "ok-2.txt"/);
   assert.deepEqual(JSON.parse(result.stdout).issues[0].rules, [
     "case-conflict",
   ]);

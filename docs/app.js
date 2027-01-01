@@ -88,7 +88,7 @@ function render(repo, sha, count, issues, partial, demo = false, test = false) {
   link.rel = "noopener";
   $("repo").replaceChildren(link);
   $("list").replaceChildren();
-  issues.slice(0, 100).forEach(({ path, reason }, i) => {
+  issues.slice(0, 100).forEach(({ path, reason, suggestion }, i) => {
     const row = element("div", "", "item"),
       body = element("div", ""),
       code = element("code", "");
@@ -98,13 +98,30 @@ function render(repo, sha, count, issues, partial, demo = false, test = false) {
           ? element("mark", JSON.stringify(part).slice(1, -1))
           : document.createTextNode(visible(part)),
       );
-    body.append(code, element("p", reason));
+    const fix = element("div", "", "suggestion");
+    const copy = element("button", "Copy name");
+    copy.type = "button";
+    copy.setAttribute("aria-label", "Copy name: " + suggestion);
+    copy.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(suggestion);
+        copy.textContent = "Copied ✓";
+      } catch {
+        window.prompt("Copy the suggested name", suggestion);
+      }
+    };
+    fix.append(
+      element("span", "Suggested name"),
+      element("code", suggestion),
+      copy,
+    );
+    body.append(code, element("p", reason), fix);
     row.append(element("span", String(i + 1).padStart(2, "0"), "num"), body);
     $("list").append(row);
   });
   const caveat =
     (partial
-      ? "GitHub returned only part of the tree. Unlisted paths remain unchecked. "
+      ? "GitHub returned only part of the tree. Suggestions may conflict with unlisted names. "
       : "") +
     (issues.length > 100
       ? "Only the first 100 findings are shown and copied. "
@@ -153,7 +170,14 @@ function render(repo, sha, count, issues, partial, demo = false, test = false) {
   $("copy").textContent = "Copy issue draft";
   const details = issues
     .slice(0, 100)
-    .map((x) => visible(JSON.stringify(x.path)) + "\n" + x.reason)
+    .map(
+      (x) =>
+        visible(JSON.stringify(x.path)) +
+        "\n" +
+        x.reason +
+        "\nSuggested name: " +
+        JSON.stringify(x.suggestion),
+    )
     .join("\n\n")
     .replace(/~/g, "\\u007e");
   $("draft").value =

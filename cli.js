@@ -20,14 +20,21 @@ function inspectGit(staged) {
   return scan(paths);
 }
 
+function describe(issue) {
+  return (
+    visible(JSON.stringify(issue.path)) +
+    " — " +
+    issue.reason +
+    " Suggested name: " +
+    JSON.stringify(issue.suggestion)
+  );
+}
+
 function actionReport({ count, issues }) {
   const escape = (text) =>
     text.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A");
   for (const issue of issues.slice(0, 10)) {
-    console.log(
-      "::error title=CloneCheck::" +
-        escape(visible(JSON.stringify(issue.path)) + " — " + issue.reason),
-    );
+    console.log("::error title=CloneCheck::" + escape(describe(issue)));
   }
   if (process.env.GITHUB_OUTPUT)
     appendFileSync(
@@ -63,9 +70,7 @@ function main(args) {
   else {
     if (args.includes("--action")) actionReport(result);
     for (const issue of result.issues.slice(0, 100)) {
-      console.log(
-        "  " + visible(JSON.stringify(issue.path)) + " — " + issue.reason,
-      );
+      console.log("  " + describe(issue));
     }
     if (result.issues.length > 100)
       console.log("Showing the first 100 paths. Use --json for the full list.");

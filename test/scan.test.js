@@ -2,6 +2,71 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { scan, parseRepo, visible } = require("../docs/scan.js");
 
+test("suggests names for each component, preserving ordinary extensions", () => {
+  const result = scan([
+    "aux./report:2026.csv",
+    "zeebe-*.ndjson",
+    "PRN.tar.gz",
+    "draft. ",
+    "a",
+    "A",
+  ]);
+  assert.deepEqual(
+    result.issues.map((i) => i.suggestion),
+    [
+      "_aux",
+      "report-2026.csv",
+      "zeebe-all.ndjson",
+      "_PRN.tar.gz",
+      "draft",
+      "A-2",
+    ],
+  );
+});
+
+test("reserves later siblings, implicit folders and other proposals in each directory", () => {
+  const result = scan([
+    "x/a:b.csv",
+    "x/a?b.csv",
+    "x/A-B.CSV",
+    "x/a-b-2.csv/file",
+    "y/a:b.csv",
+  ]);
+  assert.deepEqual(
+    result.issues.map((i) => i.suggestion),
+    ["a-b-3.csv", "a-b-4.csv", "a-b.csv"],
+  );
+});
+
+test("long conflicting names retain extensions without broken surrogate pairs", () => {
+  const names = ["x", "y"].map((c) => "😀".repeat(130) + c + ".txt");
+  const fixes = scan(names).issues.map((i) => i.suggestion);
+  for (const fix of fixes) {
+    assert.ok(fix.length <= 255 && fix.isWellFormed());
+    assert.ok(fix.endsWith(".txt"));
+  }
+  assert.equal(scan(fixes).issues.length, 0);
+});
+
+test("empty, reserved and control-heavy names have usable suggestions", () => {
+  const names = [
+    "...",
+    ".git.",
+    "git~1 ",
+    "CON .txt.",
+    "LPT².",
+    "a\nb\u202e?",
+    ".env.",
+  ];
+  const fixes = scan(names).issues.map((i) => i.suggestion);
+  assert.equal(fixes.length, names.length);
+  for (const fix of fixes) {
+    assert.ok(fix && !/^(\.git|git~1)$/i.test(fix));
+    assert.equal(visible(fix), fix);
+  }
+  assert.equal(scan(fixes).issues.length, 0);
+});
+
 test("ordinary names, dotted files, non-Latin text and non-reserved numbers", () => {
   assert.deepEqual(
     scan([

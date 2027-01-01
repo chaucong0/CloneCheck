@@ -214,6 +214,26 @@
     .item div {
       min-width: 0;
     }
+    .suggestion {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #edf7ef;
+      color: #164b36;
+      font-size: 14px;
+    }
+    .suggestion code {
+      flex: 1 1 12em;
+      min-width: 0;
+    }
+    .suggestion button {
+      padding: 7px 10px;
+      font-size: 13px;
+    }
     .item p,
     .note {
       font-size: 14px;
@@ -348,8 +368,8 @@
   <main>
     <h1>Will it clone on <span>Windows?</span></h1>
     <p>
-      Spot filenames that can break a Git checkout before you download the
-      project.
+      Spot filenames that can break a Git checkout and get suggested replacements
+      before you download the project.
     </p>
     <form id="form">
       <input
@@ -425,7 +445,8 @@
       <p>
         CloneCheck reads the default branch’s file list from GitHub, then checks
         the names in your browser. It never downloads file contents or creates
-        issues.
+        issues. Suggestions check the names in the scan. Review them and update
+        references yourself. CloneCheck never renames files.
       </p>
       <p>
         It checks for disallowed characters, reserved device names, trailing

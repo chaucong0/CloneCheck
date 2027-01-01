@@ -106,6 +106,7 @@ test("unlocks the controls after a validation error", async () => {
 test("announces a completed test scan with its finding count", async () => {
   const element = load(["dir./a", "sub/aux/file"], { hash: "#test" });
   await settle();
+  assert.match(element("draft").value, /Suggested name: "_aux"/);
   assert.equal(
     element("status").textContent,
     "Test scan complete. 2 potential checkout problems.",
