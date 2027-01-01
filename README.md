@@ -32,6 +32,8 @@ Choose **Copy link to rerun scan** after a live check to share a repository with
 | Possible case conflict | `Docs/` and `docs/` | Consolidate or give the directories distinct names |
 | Long name | A single name over 255 UTF-16 code units | Shorten that file or directory name |
 
+When the obvious replacement is already taken, pick a name that is still distinct. For example, if a repository already contains both `report:2026.csv` and `report-2026.csv`, renaming the first file to `report-2026.csv` would overwrite or clash with the second one on Windows. Rename it to something like `report-2026-final.csv` instead, check that no other file already uses that name, and then update every reference to the old name.
+
 Update imports, links and scripts after renaming. Case checks use JavaScript lowercase comparison as an approximation. Actual behavior depends on the filesystem and configuration. The scanner cannot guarantee a successful checkout. It does not inspect full checkout path length, permissions, file contents, submodule contents or symlink targets.
 
 ## Command line
