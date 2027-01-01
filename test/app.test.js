@@ -19,7 +19,8 @@ function stubElement(id) {
     className: "",
     disabled: false,
     children: [],
-    setAttribute() {},
+    attributes: {},
+    setAttribute(name, value) { this.attributes[name] = value; },
     append() {},
     replaceChildren() {},
     select() {},
@@ -70,6 +71,37 @@ function load(tree, { hash = "", truncated = false } = {}) {
 }
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+test("keeps controls focusable and guards against repeat activation", async () => {
+  const element = load([]);
+  const url = element("url");
+  url.value = "chaucong0/CloneCheck";
+  const submit = () => element("form").onsubmit({ preventDefault() {} });
+  const pending = submit();
+  assert.equal(url.readOnly, true);
+  assert.equal(url.disabled, false);
+  const actions = ["scan", "example", "try-test"].map(element);
+  for (const action of actions) {
+    assert.equal(action.disabled, false);
+    assert.equal(action.attributes["aria-disabled"], "true");
+  }
+  element("example").onclick();
+  let prevented = false;
+  element("try-test").onclick({ preventDefault() { prevented = true; } });
+  assert.ok(prevented);
+  assert.equal(url.value, "chaucong0/CloneCheck");
+  await Promise.all([pending, submit()]);
+  assert.equal(url.readOnly, false);
+  for (const action of actions)
+    assert.equal(action.attributes["aria-disabled"], "false");
+});
+
+test("unlocks the controls after a validation error", async () => {
+  const element = load([]);
+  await element("form").onsubmit({ preventDefault() {} });
+  assert.equal(element("url").readOnly, false);
+  assert.equal(element("scan").attributes["aria-disabled"], "false");
+});
 
 test("announces a completed test scan with its finding count", async () => {
   const element = load(["dir./a", "sub/aux/file"], { hash: "#test" });

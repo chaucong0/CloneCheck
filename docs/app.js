@@ -177,7 +177,16 @@ $("copy").onclick = async () => {
     $("copy").textContent = "Select and copy below";
   }
 };
+// Native disabled controls lose keyboard focus during an asynchronous scan.
+let scanning = false;
+function setScanning(active) {
+  scanning = active;
+  $("url").readOnly = active;
+  for (const id of ["scan", "example", "try-test"])
+    $(id).setAttribute("aria-disabled", String(active));
+}
 $("example").onclick = () => {
+  if (scanning) return;
   $("url").value = "https://github.com/" + sample;
   $("form").requestSubmit();
 };
@@ -202,10 +211,10 @@ function completionMessage(count, partial, test) {
   return prefix + result;
 }
 async function runScan(test) {
-  if ($("scan").disabled) return;
+  if (scanning) return;
   $("results").hidden = true;
   $("draft").hidden = true;
-  $("scan").disabled = $("example").disabled = $("url").disabled = true;
+  setScanning(true);
   const controller = new AbortController(),
     timer = setTimeout(() => controller.abort(), 30000);
   try {
@@ -272,7 +281,7 @@ async function runScan(test) {
           : err.message;
   } finally {
     clearTimeout(timer);
-    $("scan").disabled = $("example").disabled = $("url").disabled = false;
+    setScanning(false);
   }
 }
 const root = "src/utils/kibana-dashboards/index-pattern/";
@@ -294,12 +303,13 @@ if (location.hostname.endsWith(".github.io")) {
 
 // Only an explicit, validated GitHub owner/repo can trigger a shared scan.
 function openSharedScan() {
+  if (scanning) return;
   if (location.hash === "#test") {
     $("url").value = sample;
     runScan(true);
     return;
   }
-  if (!location.hash.startsWith("#repo=") || $("scan").disabled) return;
+  if (!location.hash.startsWith("#repo=")) return;
   const repo = location.hash.slice(6);
   if (!/^[a-zA-Z0-9-]+\/[a-zA-Z0-9_.-]+$/.test(repo)) {
     $("status").textContent =
@@ -310,7 +320,7 @@ function openSharedScan() {
   $("form").requestSubmit();
 }
 $("try-test").onclick = (event) => {
-  if ($("scan").disabled) event.preventDefault();
+  if (scanning) event.preventDefault();
   else if (location.hash === "#test") {
     event.preventDefault();
     openSharedScan();
