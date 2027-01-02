@@ -2,6 +2,18 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { scan, parseRepo, visible } = require("../docs/scan.js");
 
+test("wildcard guidance applies only to the offending component", () => {
+  const { issues } = scan(["zeebe-*.ndjson", "dir?/report:2026.csv"]);
+  assert.equal(issues.length, 3);
+  for (const issue of issues.slice(0, 2)) {
+    assert.match(issue.reason, /update references to the old name/);
+    assert.match(issue.reason, /Keep intentional wildcards in file contents/);
+    assert.match(issue.reason, /Avoid a global replacement/);
+  }
+  assert.doesNotMatch(issues[2].reason, /wildcards/);
+  assert.equal(issues[0].suggestion, "zeebe-all.ndjson");
+});
+
 test("suggests names for each component, preserving ordinary extensions", () => {
   const result = scan([
     "aux./report:2026.csv",

@@ -73,7 +73,10 @@ const CloneCheck = (() => {
           "invalid-character",
           "Windows disallows " +
             bad.map((x) => JSON.stringify(x)).join(", ") +
-            " in this name. Rename it and update references.",
+            " in this name. Rename it and update references to the old name." +
+            (/[?*]/.test(name)
+              ? " Keep intentional wildcards in file contents, such as Kibana index patterns. Avoid a global replacement."
+              : ""),
         );
       if (device.test(name))
         flag(

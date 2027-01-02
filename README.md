@@ -16,6 +16,8 @@ Each finding includes a **Suggested name**. Use **Copy name** to copy just the r
 
 Review suggestions before renaming anything. Local untracked files and paths missing from a partial scan can still conflict. CloneCheck never changes files or updates references.
 
+For example, if you rename `zeebe-*.ndjson` to `zeebe-all.ndjson`, update scripts that reference the literal filename. Keep the `zeebe-*` pattern inside Kibana JSON if it still needs to match multiple indices. A global replacement could change which data the dashboard shows.
+
 **Save JSON** includes all returned findings. **Copy issue draft** prepares up to 100 findings and their suggestions for review. Check for duplicate issues and verify the findings before posting. CloneCheck never posts anything.
 
 If GitHub [truncates a large tree](https://docs.github.com/en/rest/git/trees#get-a-tree), the report is labeled **Partial scan**. Use the local CLI to check the whole tree.
